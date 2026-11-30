@@ -1,0 +1,63 @@
+name: Verify Lean 4 & Build Bilingual PDFs
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unpack bootstrap bundle if present
+        id: unpack
+        run: |
+          if [ -f bootstrap/part1.b64 ] && [ -f bootstrap/part2.b64 ]; then
+            python3 -c 'import base64,io,lzma,shutil,tarfile,pathlib; b="".join((pathlib.Path("bootstrap")/f).read_text() for f in ("part1.b64","part2.b64")); d=lzma.decompress(base64.b64decode(b)); tarfile.open(fileobj=io.BytesIO(d),mode="r:").extractall("."); shutil.rmtree("bootstrap")'
+            echo "unpacked=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "unpacked=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Lean 4 and verify Pure Core formalization
+        if: hashFiles('LedgerPrism_CLPD_v1_1_Verified.lean') != '' || steps.unpack.outputs.unpacked == 'true'
+        run: |
+          if [ -f LedgerPrism_CLPD_v1_1_Verified.lean ]; then
+            curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+            export PATH="$HOME/.elan/bin:$PATH"
+            elan toolchain install leanprover/lean4:v4.37.0-rc1 || elan toolchain install stable
+            elan default leanprover/lean4:v4.37.0-rc1 || elan default stable
+            lean --version
+            lean LedgerPrism_CLPD_v1_1_Verified.lean
+          fi
+
+      - name: Build figures, compile CN/EN PDFs, and commit to main
+        if: steps.unpack.outputs.unpacked == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-luatex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended lmodern \
+            fonts-noto-cjk fonts-noto-core fonts-noto-mono \
+            python3-matplotlib python3-pil python3-numpy
+          fc-cache -fv >/dev/null || true
+          python3 scripts/audit_clpd.py
+          python3 scripts/generate_figures.py
+          (cd latex && lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_CN_v1_1.tex && lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_CN_v1_1.tex)
+          (cd latex && lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_EN_v1_1.tex && lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_EN_v1_1.tex)
+          cp latex/LedgerPrism_CN_v1_1.pdf ./LedgerPrism_CN_v1_1.pdf
+          cp latex/LedgerPrism_EN_v1_1.pdf ./LedgerPrism_EN_v1_1.pdf
+          rm -f latex/*.aux latex/*.log latex/*.out latex/*.toc
+          git config user.name "qingxuan-dev"
+          git config user.email "qingxuan-dev@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish LedgerPrism v1.1 verified Lean 4 source and bilingual CN/EN PDFs"
+          git push origin HEAD:main
