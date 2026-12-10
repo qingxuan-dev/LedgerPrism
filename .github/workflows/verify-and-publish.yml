@@ -1,29 +1,42 @@
-name: Verify Lean 4 & Build Bilingual PDFs
+name: Verify Lean 4 Core & Publish Bilingual Monographs
 
 on:
   push:
     branches: [ main ]
     paths:
-      - 'lean_parts/**'
-      - 'latex/**'
-      - 'scripts/**'
       - '.github/workflows/verify-and-publish.yml'
+      - 'bootstrap/v21_c08.b64'
+      - 'lean/**'
+      - 'latex/CLPD_*'
+      - 'scripts/clpd_v21_*'
+      - 'scripts/esc_*'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  verify-and-build:
-    if: hashFiles('lean_parts/part4.lean') != '' || github.event_name == 'workflow_dispatch'
+  verify-and-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Set up Lean 4
+      - name: Unpack additive CLPD v2.1 and Erdos-Straus sources if staged
+        run: |
+          if [ -f bootstrap/v21_c08.b64 ]; then
+            cat bootstrap/v21_c*.b64 | tr -d ' \t\r\n' | base64 -d > /tmp/v21_esc.tar.xz
+            echo "ccbeaeb18cfa0ac750432fcd7db9902d5c7d2cbcb869878a91e1280badc72fed  /tmp/v21_esc.tar.xz" | sha256sum -c -
+            tar -xJf /tmp/v21_esc.tar.xz
+            git rm -f --ignore-unmatch bootstrap/v21_c*.b64
+            rm -f bootstrap/v21_c*.b64 /tmp/v21_esc.tar.xz
+          fi
+
+      - name: Set up Lean 4 toolchain
+        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         uses: leanprover/lean-action@v1
         with:
           auto-config: false
@@ -33,51 +46,45 @@ jobs:
           use-github-cache: false
           use-mathlib-cache: false
 
-      - name: Assemble and verify Pure Lean 4 Core source
+      - name: Verify Pure Lean 4 Core libraries and axiom footprints
+        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         run: |
-          if [ -f lean_parts/part4.lean ]; then
-            cat lean_parts/part1.lean lean_parts/part2.lean lean_parts/part3.lean lean_parts/part4.lean > LedgerPrism_CLPD_v1_1_Verified.lean
-          fi
+          export PATH="$HOME/.elan/bin:$PATH"
           lean --version
-          lean LedgerPrism_CLPD_v1_1_Verified.lean
-          python3 scripts/audit_clpd.py
+          lean lean/CLPD_v2_1_Obstruction_Verified.lean | tee /tmp/v21_axioms.log
+          lean lean/CLPD_ErdosStraus_Verified.lean | tee /tmp/esc_axioms.log
+          if grep -E "sorryAx|Classical\.choice|Quot\.sound" /tmp/v21_axioms.log /tmp/esc_axioms.log; then
+            echo "Forbidden axiom detected!"
+            exit 1
+          fi
 
       - name: Install LuaLaTeX, Noto CJK fonts, and Matplotlib
+        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            texlive-base \
-            texlive-luatex \
-            texlive-latex-base \
-            texlive-latex-recommended \
-            texlive-fonts-recommended \
-            lmodern \
-            fonts-noto-cjk \
-            fonts-noto-core \
-            fonts-noto-mono \
-            fontconfig \
-            python3-matplotlib \
-            python3-numpy
+          sudo apt-get install -y --no-install-recommends texlive-base texlive-luatex texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern fonts-noto-cjk fonts-noto-core fonts-noto-mono fonts-dejavu-core fontconfig python3-matplotlib python3-numpy
           fc-cache -fv
 
-      - name: Generate bilingual figures and compile CN/EN PDFs
+      - name: Run audits, generate figures, compile 4 PDFs, and commit to main
+        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         run: |
-          python3 scripts/generate_figures.py
+          python3 scripts/clpd_v21_comprehensive_audit.py
+          python3 scripts/esc_master_audit.py
+          python3 scripts/generate_repo_figures.py
+          mkdir -p papers
           cd latex
-          lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_CN_v1_1.tex
-          lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_CN_v1_1.tex
-          lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_EN_v1_1.tex
-          lualatex -interaction=nonstopmode -halt-on-error LedgerPrism_EN_v1_1.tex
-          cp LedgerPrism_CN_v1_1.pdf ../LedgerPrism_CN_v1_1.pdf
-          cp LedgerPrism_EN_v1_1.pdf ../LedgerPrism_EN_v1_1.pdf
+          for stem in CLPD_v2_1_Monograph_CN CLPD_v2_1_Monograph_EN CLPD_ErdosStraus_Monograph_CN CLPD_ErdosStraus_Monograph_EN; do
+            lualatex -interaction=nonstopmode -halt-on-error "${stem}.tex"
+            lualatex -interaction=nonstopmode -halt-on-error "${stem}.tex"
+            cp "${stem}.pdf" "../papers/${stem}.pdf"
+          done
           rm -f *.aux *.log *.out *.toc *.pdf *.png *.jpg
-
-      - name: Publish verified Lean source, bilingual PDFs, and visual assets to main
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -r --ignore-unmatch bootstrap lean_parts
-          git add LedgerPrism_CLPD_v1_1_Verified.lean LedgerPrism_CN_v1_1.pdf LedgerPrism_EN_v1_1.pdf assets/
-          git commit -m "Publish verified Lean 4 source, bilingual PDFs, and visual assets" || true
-          git pull --rebase origin main
-          git push origin HEAD:main
+          cd ..
+          git config user.name "github-actions"
+          git config user.email "github-actions@localhost"
+          git add README.md lakefile.toml lean-toolchain lean/ latex/ papers/ scripts/ assets/ bootstrap/ || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified CLPD v2.1 & Erdos-Straus Lean 4 libraries and bilingual monographs"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
