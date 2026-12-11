@@ -32,6 +32,9 @@ jobs:
             git rm -f --ignore-unmatch bootstrap/v21_c01.b64
             rm -f /tmp/v21_esc.tar.xz
           fi
+          if [ ! -f lake-manifest.json ]; then
+            printf '{"version": "1.1.0", "packagesDir": ".lake/packages", "packages": [], "name": "LedgerPrism", "lakeDir": ".lake"}\n' > lake-manifest.json
+          fi
 
       - name: Set up Lean 4 toolchain
         uses: leanprover/lean-action@v1
@@ -46,7 +49,6 @@ jobs:
       - name: Verify Pure Lean 4 Core libraries and axiom footprints
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
-          elan default "$(cat lean-toolchain | tr -d ' \t\r\n')" || true
           lean --version
           lean lean/CLPD_v2_1_Obstruction_Verified.lean | tee /tmp/v21_axioms.log
           lean lean/CLPD_ErdosStraus_Verified.lean | tee /tmp/esc_axioms.log
@@ -77,7 +79,7 @@ jobs:
           cd ..
           git config user.name "github-actions"
           git config user.email "github-actions@localhost"
-          git add README.md lakefile.toml lean-toolchain lean/ latex/ papers/ scripts/ assets/ bootstrap/ || true
+          git add README.md lakefile.toml lake-manifest.json lean-toolchain lean/ latex/ papers/ scripts/ assets/ bootstrap/ || true
           if ! git diff --cached --quiet; then
             git commit -m "Publish verified CLPD v2.1 & Erdos-Straus Lean 4 libraries and bilingual monographs"
             git pull --rebase origin main
