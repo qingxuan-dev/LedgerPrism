@@ -5,7 +5,6 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/verify-and-publish.yml'
-      - 'bootstrap/v21_c08.b64'
       - 'lean/**'
       - 'latex/CLPD_*'
       - 'scripts/clpd_v21_*'
@@ -25,18 +24,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Unpack additive CLPD v2.1 and Erdos-Straus sources if staged
+      - name: Unpack additive CLPD v2.1 and Erdos-Straus sources
         run: |
-          if [ -f bootstrap/v21_c08.b64 ]; then
-            cat bootstrap/v21_c*.b64 | tr -d ' \t\r\n' | base64 -d > /tmp/v21_esc.tar.xz
-            echo "ccbeaeb18cfa0ac750432fcd7db9902d5c7d2cbcb869878a91e1280badc72fed  /tmp/v21_esc.tar.xz" | sha256sum -c -
-            tar -xJf /tmp/v21_esc.tar.xz
-            git rm -f --ignore-unmatch bootstrap/v21_c*.b64
-            rm -f bootstrap/v21_c*.b64 /tmp/v21_esc.tar.xz
+          if [ ! -f lean/CLPD_ErdosStraus_Verified.lean ]; then
+            python3 -m pip install --upgrade --quiet gdown
+            python3 -c 'import gdown, hashlib, tarfile; p="/tmp/v21_esc.tar.xz"; gdown.download(id="1NDT06mKGllMvvnDtKSiCVLyrEnB9poph", output=p, quiet=False); assert hashlib.sha256(open(p,"rb").read()).hexdigest()=="ccbeaeb18cfa0ac750432fcd7db9902d5c7d2cbcb869878a91e1280badc72fed"; tarfile.open(p,"r:xz").extractall(".")'
+            git rm -f --ignore-unmatch bootstrap/v21_c01.b64
+            rm -f /tmp/v21_esc.tar.xz
           fi
 
       - name: Set up Lean 4 toolchain
-        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         uses: leanprover/lean-action@v1
         with:
           auto-config: false
@@ -47,9 +44,9 @@ jobs:
           use-mathlib-cache: false
 
       - name: Verify Pure Lean 4 Core libraries and axiom footprints
-        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
+          elan default "$(cat lean-toolchain | tr -d ' \t\r\n')" || true
           lean --version
           lean lean/CLPD_v2_1_Obstruction_Verified.lean | tee /tmp/v21_axioms.log
           lean lean/CLPD_ErdosStraus_Verified.lean | tee /tmp/esc_axioms.log
@@ -59,14 +56,12 @@ jobs:
           fi
 
       - name: Install LuaLaTeX, Noto CJK fonts, and Matplotlib
-        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends texlive-base texlive-luatex texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern fonts-noto-cjk fonts-noto-core fonts-noto-mono fonts-dejavu-core fontconfig python3-matplotlib python3-numpy
           fc-cache -fv
 
       - name: Run audits, generate figures, compile 4 PDFs, and commit to main
-        if: hashFiles('lean/CLPD_ErdosStraus_Verified.lean') != ''
         run: |
           python3 scripts/clpd_v21_comprehensive_audit.py
           python3 scripts/esc_master_audit.py
