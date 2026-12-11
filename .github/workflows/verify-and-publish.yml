@@ -28,7 +28,7 @@ jobs:
         run: |
           if [ ! -f lean/CLPD_ErdosStraus_Verified.lean ]; then
             python3 -m pip install --upgrade --quiet gdown
-            python3 -c 'import gdown, hashlib, tarfile; p="/tmp/v21_esc.tar.xz"; gdown.download(id="1NDT06mKGllMvvnDtKSiCVLyrEnB9poph", output=p, quiet=False); assert hashlib.sha256(open(p,"rb").read()).hexdigest()=="ccbeaeb18cfa0ac750432fcd7db9902d5c7d2cbcb869878a91e1280badc72fed"; tarfile.open(p,"r:xz").extractall(".")'
+            python3 -c 'import gdown, hashlib, tarfile; p="/tmp/v21_esc.tar.xz"; gdown.download(id="10_KnHIRdxCxGn-u_NyS9PJHPw4viiLzR", output=p, quiet=False); assert hashlib.sha256(open(p,"rb").read()).hexdigest()=="25dd98068f1277956d4a5cd43d86b28907520789742f5b5b9fb67964f15e6352"; tarfile.open(p,"r:xz").extractall(".")'
             git rm -f --ignore-unmatch bootstrap/v21_c01.b64
             rm -f /tmp/v21_esc.tar.xz
           fi
@@ -48,6 +48,7 @@ jobs:
 
       - name: Verify Pure Lean 4 Core libraries and axiom footprints
         run: |
+          set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
           lean --version
           lean lean/CLPD_v2_1_Obstruction_Verified.lean | tee /tmp/v21_axioms.log
