@@ -1,0 +1,129 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage{fontspec}
+\usepackage{babel}
+\babelprovide[import, main]{chinese}
+\directlua{luaotfload.add_fallback("latin", {"Noto Serif:mode=harf;"})}
+\directlua{luaotfload.add_fallback("latinsf", {"Noto Sans:mode=harf;"})}
+\directlua{luaotfload.add_fallback("latinmono", {"DejaVu Sans Mono:mode=harf;"})}
+\babelfont{rm}[Renderer=HarfBuzz, RawFeature={fallback=latin}]{Noto Serif CJK SC}
+\babelfont{sf}[Renderer=HarfBuzz, RawFeature={fallback=latinsf}]{Noto Sans CJK SC}
+\babelfont{tt}[Renderer=HarfBuzz, RawFeature={fallback=latinmono}]{Noto Sans Mono CJK SC}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{18,58,109}
+\definecolor{accent}{RGB}{15,118,110}
+\definecolor{slate}{RGB}{71,85,105}
+\definecolor{softbg}{RGB}{243,247,252}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=accent,
+  pdftitle={耦账棱镜（LedgerPrism / CLPD v2.1）：多偏移算术投影、六通道平滑互素团与局部阻塞演算},
+  pdfauthor={LedgerPrism / CLPD Formal Mathematics Project}
+}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.20}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}耦账棱镜（LedgerPrism / CLPD v2.1）核心形式化专著}
+\fancyhead[R]{\small\color{slate}Pure Lean 4 Core (\texttt{v4.37.0-rc2})}
+\fancyfoot[C]{\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{5pt}\noindent\colorbox{softbg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{4pt}\textbf{\color{primary}#1：}#2\vspace{4pt}%
+    }%
+  }\vspace{5pt}%
+}
+
+\begin{document}
+\sloppy
+
+\begin{center}
+  {\LARGE\bfseries\color{primary} 耦账棱镜（LedgerPrism $\cdot$ CLPD v2.1）}\\[6pt]
+  {\large\bfseries 多偏移算术投影、六通道 $\{2,3,5\}$-平滑互素团与局部阻塞演算的纯构造形式化专著}\\[8pt]
+  {\small\color{slate} 基于 Pure Lean 4 Core（\texttt{lean/CLPD\_v2\_1\_Obstruction\_Verified.lean}，$2{,}014$ 行，$291$ 条验证命题，$60$ 项公理审计）}
+\end{center}
+
+\takeaway{核心体系定位}{耦账棱镜（\textbf{LedgerPrism}，即 \textbf{Coupled Ledger and Projection Dynamics, CLPD v2.1}）是一套完全在 Pure Lean 4 Core（仅依赖内核 \texttt{Init}，\textbf{零外部导入、零 \texttt{sorry}、零自定义公理、零 \texttt{omega}/\texttt{decide}、零 \texttt{Classical.choice}/\texttt{Quot.sound}}）中从第一性原理构建的离散算术动力系统与丢番图阻塞形式化工具箱。核心库共包含 \textbf{111 条公共定理与 180 条私有引理（总计 291 条命题）}，全部 60 条标志性公共定理经 \texttt{\#print axioms} 审计仅依赖 \texttt{[]} 或 \texttt{[propext]}。}
+
+\section{形式化基础架构：无有理数仿射半群与多投影可观测性}
+
+在离散乘加耦合动力系统中，有理数域扩张往往引入非构造性商集公理（\texttt{Quot.sound}）。\texttt{CLPD v2.1} 在底层模块 \texttt{CLPD.CoreArith} 与 \texttt{CLPD.Affine} 中采用整系数三元组 $(a, b, c) \in \mathbb{Z}^3$ 直接编码仿射关系 $c \cdot y = a \cdot x + b$，并在纯构造逻辑中建立了全套精确底座：
+\begin{itemize}
+  \item \textbf{构造性数论与阿贝尔分部求和（\texttt{CLPD.CoreArith}）}：从零证明带余欧几里得除法存在唯一性（\texttt{euclidMod\_\allowbreak spec\_\allowbreak and\_\allowbreak unique}）、整数三歧律与左消去律、燃料裴蜀恒等式 $\gcd(a,b) = ax + by$（\texttt{myGcd\_bezout\_spec}）、素数欧几里得引理（\texttt{prime\_dvd\_mul}）、精确 $p$-进赋值分解 $n = p^{v_p(n)} \cdot \mathrm{strip}_p(n)$（\texttt{vp\_strip\_spec}、\texttt{vpPos\_mul}）以及离散阿贝尔分部求和公式（\texttt{discrete\_summation\_by\_parts}）。
+  \item \textbf{仿射复合、换位子缺陷与超度量赋值守恒（\texttt{CLPD.Affine}）}：证明仿射半群结合律（\texttt{affine\_\allowbreak compose\_\allowbreak assoc\_\allowbreak and\_\allowbreak id}）、偏移协变变换、零换位子缺陷等价于共享纯缩放不动中心（\texttt{zero\_\allowbreak defect\_\allowbreak pure\_\allowbreak scaling\_\allowbreak center}），以及超度量三明治赋值律（\texttt{valuation\_\allowbreak balance\_\allowbreak and\_\allowbreak ultrametric\_\allowbreak law}）。
+  \item \textbf{多投影确定性图与算子族中国剩余定理（\texttt{CLPD.Projection}, \texttt{OperatorFamily}）}：严格刻画投影闭合性与确定性状态转移图的充要条件（\texttt{projection\_closed\_iff\_deterministic\_graph}）、有限前缀稳定化定理，以及互素多模数陪集唯一见证定理（\texttt{coprime\_crt\_unique\_witness}）。
+\end{itemize}
+
+\section{三座算术桥梁：阿基米德走廊、$D_6$ 六通道互素团与模 5 相位自动机}
+
+\texttt{CLPD v2.1} 将宏观阿基米德界与微观 $p$-进局部账本通过三座无损算术桥梁紧密咬合：
+
+\begin{enumerate}
+  \item \textbf{第一座桥——阿基米德二进走廊逐层驻留（\texttt{CorridorResidency}）}：对奇核心 Syracuse 算子 $T_{\mathrm{odd}}(x) = \mathrm{strip}_2(3x+1)$，由于奇整数 $x \ge 1$ 必满足 $2 \mid (3x+1)$，定理 \texttt{syracuseOdd\_lt\_two\_mul} 严格证明单步次倍增上界 $T_{\mathrm{odd}}(x) < 2x$（实测 $100{,}000$ 个奇种子的尖锐最大步进比为 $5/3 \approx 1.666667$）。由此导出无跳层定理 \texttt{dyadic\_corridor\_no\_skip\_step} 与多步逐层驻留定理 \texttt{dyadic\_corridor\_layer\_residency}：任何跨越 $k$ 个二进尺度层 $[2^n, 2^{n+1})$ 的上升轨道必须在每一中间层至少驻留一次（$28{,}916$ 次多层轨迹检验零违规）。
+  \item \textbf{第二座桥——六通道 $\{2,3,5\}$-平滑互素团 $D_6$（\texttt{Ledger.SmoothClique6}）}：对任意奇数 $x$，同步追踪六个偏移账本通道
+  \begin{equation}
+    D_6 = \{-5,\; -3,\; -1,\; +1,\; +3,\; +5\}, \qquad \mathrm{core}_{2,3,5}(m) := \mathrm{strip}_5(\mathrm{strip}_3(\mathrm{strip}_2(m))).
+  \end{equation}
+  因为 $D_6$ 中任意两通道之差 $|d_i - d_j| \in \{2, 4, 6, 8, 10\}$ 均为 $\{2,3,5\}$-平滑数，定理 \texttt{sextuple\_\allowbreak 235smooth\_\allowbreak clique\_\allowbreak pairwise\_\allowbreak coprime} 证明六个通道剥离 $\{2,3,5\}$ 素因子后的粗糙余核在任意奇数 $x > 5$ 处\textbf{两两严格互素}（经 $100{,}000$ 个奇种子共 $1{,}500{,}000$ 对最大公因子检验零冲突），任何大于 $5$ 的素数 $q$ 至多整除其中一个通道。
+  \item \textbf{第三座桥——模 $5$ 通用激活与周期-4 进位相位自动机（\texttt{CLPD.Mod5Carry}）}：由抽屉原理，定理 \texttt{d6\_\allowbreak mod5\_\allowbreak universal\_\allowbreak activation\_\allowbreak and\_\allowbreak clique\_\allowbreak coprime} 证明任意奇数 $x$ 在 $D_6$ 中必精确激活模 $5$ 通道（各占 $20.0\%$，见图~\ref{fig:v21_cn}a）。同时，由于 $2^4 \equiv 3^4 \equiv 1 \pmod 5$，单宏步相位转移算子完全由 $(\ell \bmod 4,\; r \bmod 4,\; x_0 \bmod 5)$ 共 $80$ 个离散状态唯一锁定（\texttt{single\_block\_mod5\_phase\_transfer}）。
+\end{enumerate}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_v21_clique_and_islands_cn.pdf}
+  \caption{CLPD v2.1 审计实证：(a) $100{,}000$ 个奇种子在 $D_6$ 六通道中的模 $5$ 均匀激活分布；(b) $360{,}000$ 个双块领口字扫描中，粗 $\{2,3\}$ 模下的 $6$ 个渐近分数幸存孤岛在精确二进领口与 $D_6$ 模 $5$ 耦合下实现 $100\%$ 清零（数据源：\texttt{clpd\_v21\_audit\_summary.json}）。}
+  \label{fig:v21_cn}
+\end{figure}
+
+\section{五阶段局部阻塞演算与收敛领口孤岛 $100\%$ 斩断}
+
+在 \texttt{CLPD.Obstruction}（阶段 1--5）与 \texttt{ConvergentIslands} 模块中，我们将超度量三相赋值锁、阿贝尔二阶差分凸性挤压（\texttt{tangent\_secant\_principal\_squeeze}）、Helly 移位带交集与双模态循环平衡方程组合成高杀伤力的 \texttt{-> False} 阻塞机器：
+\begin{itemize}
+  \item \textbf{无穷参数族无条件排除}：形式化证伪失衡或超临界循环族、高赋值提升族（\texttt{impossibility\_\allowbreak of\_\allowbreak high\_\allowbreak valuation\_\allowbreak lift\_\allowbreak family}）、奇指数滑行族、单位折半与收缩双模态循环族（\texttt{no\_\allowbreak realizable\_\allowbreak contractive\_\allowbreak bimodal\_\allowbreak cycle\_\allowbreak family}）以及两两相交但全局为空的 Helly 移位带族。
+  \item \textbf{$\log_2 3$ 渐近分数收敛孤岛的彻底终结}：在对 $360{,}000$ 个双块参数组 $(\ell_1, r_1, \ell_2, r_2)$（含 $216{,}201$ 个收缩字）的全量扫描中，若仅使用粗模数 $2^{\max}$，共有 $6$ 个紧贴 $\log_2 3$ 连分数渐近分数的孤岛字幸存（如 $[1,2,4,1], [1,8,16,2], [1,9,16,1]$ 等）；在升级为精确二进领口模数与 $D_6$ 模 $5$ 耦合倍增后，定理 \texttt{convergent\_island\_master\_obstruction} 与 \texttt{impossibility\_of\_all\_convergent\_collar\_islands} 无条件证伪全部双块及零松弛三块 $[1,1,1,1,3,1]$ 收敛孤岛，实现 \textbf{$0$ 幸存}（图~\ref{fig:v21_cn}b）。
+\end{itemize}
+
+\section{标志性形式化定理与公理足迹总表}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\texttt{lean/CLPD\_v2\_1\_Obstruction\_Verified.lean} 六大模块代表性公共定理与公理审计（共 60 项）}
+  \small
+  \begin{tabularx}{\linewidth}{l l X l}
+    \toprule
+    \textbf{模块命名空间} & \textbf{代表性 Lean 4 定理} & \textbf{形式化数学结论} & \textbf{公理集} \\
+    \midrule
+    \texttt{CoreArith} & \texttt{myGcd\_bezout\_spec} & 构造性最大公因子整除性与整系数裴蜀恒等式 & \texttt{[propext]} \\
+    \texttt{CoreArith} & \texttt{vp\_strip\_spec}, \texttt{vpPos\_mul} & 精确 $p$-进赋值剥离分解与乘性对数可加律 & \texttt{[propext]} \\
+    \texttt{CoreArith} & \texttt{discrete\_summation\_by\_parts} & 离散阿贝尔分部求和恒等式 & \texttt{[propext]} \\
+    \texttt{Affine} & \texttt{valuation\_balance\_and\_ultrametric\_law} & 仿射耦合系统超度量等腰三角形赋值锁定律 & \texttt{[propext]} \\
+    \texttt{OperatorFamily} & \texttt{coprime\_crt\_unique\_witness} & 互素模数算子族有界窗口唯一中国剩余见证 & \texttt{[propext]} \\
+    \texttt{CorridorResidency} & \texttt{dyadic\_corridor\_layer\_residency} & 阿基米德二进走廊无跳层与多步逐层驻留定理 & \texttt{[propext]} \\
+    \texttt{SmoothClique6} & \texttt{sextuple\_235smooth\_clique\_pairwise\_coprime} & 六通道 $D_6$ 剥离 $\{2,3,5\}$ 后余核两两严格互素 & \texttt{[propext]} \\
+    \texttt{Mod5Carry} & \texttt{single\_block\_mod5\_phase\_transfer} & 周期-4 模 $5$ 单宏步进位相位转移精确闭式 & \texttt{[propext]} \\
+    \texttt{Obstruction} & \texttt{tangent\_secant\_principal\_squeeze} & 指数凸序列切线-割线阿贝尔二阶差分主值挤压 & \texttt{[propext]} \\
+    \texttt{Obstruction} & \texttt{no\_realizable\_contractive\_bimodal\_cycle\_family} & 任意收缩双模态循环无穷参数族无条件 \texttt{-> False} & \texttt{[propext]} \\
+    \texttt{ConvergentIslands} & \texttt{convergent\_island\_master\_obstruction} & 模 $5$ 耦合阿贝尔挤压主阻塞算子 & \texttt{[propext]} \\
+    \texttt{ConvergentIslands} & \texttt{impossibility\_of\_all\_convergent\_collar\_islands} & $\log_2 3$ 渐近分数双块/三块幸存孤岛全数证伪 & \texttt{[propext]} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}

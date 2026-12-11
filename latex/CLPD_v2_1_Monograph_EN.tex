@@ -1,0 +1,120 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{18,58,109}
+\definecolor{accent}{RGB}{15,118,110}
+\definecolor{slate}{RGB}{71,85,105}
+\definecolor{softbg}{RGB}{243,247,252}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=accent,
+  pdftitle={LedgerPrism (CLPD v2.1): Constructive Pure Lean 4 Formalization of Multi-Offset Arithmetic Projection and Local Obstruction Calculus},
+  pdfauthor={LedgerPrism / CLPD Formal Mathematics Project}
+}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.20}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}LedgerPrism (CLPD v2.1) Core Formalization Monograph}
+\fancyhead[R]{\small\color{slate}Pure Lean 4 Core (\texttt{v4.37.0-rc2})}
+\fancyfoot[C]{\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{5pt}\noindent\colorbox{softbg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{4pt}\textbf{\color{primary}#1: }#2\vspace{4pt}%
+    }%
+  }\vspace{5pt}%
+}
+
+\begin{document}
+\sloppy
+
+\begin{center}
+  {\LARGE\bfseries\color{primary} LedgerPrism (CLPD v2.1)}\\[6pt]
+  {\large\bfseries Constructive Pure Lean 4 Formalization of Multi-Offset Arithmetic Projection, the Size-6 $\{2,3,5\}$-Smooth Clique, and Local Obstruction Calculus}\\[8pt]
+  {\small\color{slate} Formal Architecture Monograph --- \texttt{lean/CLPD\_v2\_1\_Obstruction\_Verified.lean} ($2{,}014$ Lines, $291$ Propositions, $60$ \texttt{\#print axioms} Audits)}
+\end{center}
+
+\takeaway{Architectural Scope \& Constructive Guarantees}{\textbf{LedgerPrism} (\textbf{Coupled Ledger and Projection Dynamics, CLPD v2.1}) is a rational-free formal toolkit for discrete arithmetic dynamics and Diophantine obstruction theory built entirely in Pure Lean 4 Core (\texttt{Init} only: \textbf{zero external imports, zero \texttt{sorry}, zero custom axioms, zero \texttt{omega}/\texttt{decide}, and zero \texttt{Classical.choice} or \texttt{Quot.sound}}). The verified core library contains \textbf{111 public theorems and 180 private lemmas (291 propositions total)}, with all 60 flagship \texttt{\#print axioms} checks depending exclusively on \texttt{[]} or \texttt{[propext]}.}
+
+\section{Rational-Free Semigroup Foundations \& Multi-Projection Observability}
+
+Field extensions to $\mathbb{Q}$ in formal theorem provers routinely introduce quotient axioms (\texttt{Quot.sound}). To preserve pure constructive arithmetic, \texttt{CLPD.CoreArith} and \texttt{CLPD.Affine} represent affine transformations $c \cdot y = a \cdot x + b$ directly over integer triples $(a,b,c) \in \mathbb{Z}^3$:
+\begin{itemize}
+  \item \textbf{Constructive Arithmetic \& Abel Summation (\texttt{CLPD.CoreArith})}: Proves Euclidean division existence and uniqueness (\texttt{euclidMod\_spec\_and\_unique}), integer cancellation, fueled B\'ezout GCD $\gcd(a,b) = ax + by$ (\texttt{myGcd\_bezout\_spec}), prime Euclid divisibility (\texttt{prime\_dvd\_mul}), exact $p$-adic valuation stripping $n = p^{v_p(n)} \cdot \mathrm{strip}_p(n)$ (\texttt{vp\_strip\_spec}, \texttt{vpPos\_mul}), and discrete summation by parts (\texttt{discrete\_summation\_by\_parts}).
+  \item \textbf{Affine Semigroup, Commutator Defect \& Ultrametric Balance (\texttt{CLPD.Affine})}: Establishes associative composition (\texttt{affine\_compose\_assoc\_and\_id}), offset covariance, equivalence between vanishing commutator defect and a shared pure-scaling center (\texttt{zero\_defect\_pure\_scaling\_center}), and the ultrametric valuation balance law (\texttt{valuation\_balance\_and\_ultrametric\_law}).
+  \item \textbf{Deterministic Projections \& CRT Witness Uniqueness (\texttt{CLPD.Projection}, \texttt{OperatorFamily})}: Characterizes projection closure via deterministic state graphs (\texttt{projection\_closed\_iff\_deterministic\_graph}), finite-prefix stabilization, and unique bounded Chinese Remainder witnesses (\texttt{coprime\_crt\_unique\_witness}).
+\end{itemize}
+
+\section{Three Arithmetic Bridges: Corridor Residency, Clique $D_6$ \& Mod-5 Automaton}
+
+\texttt{CLPD v2.1} couples global Archimedean growth envelopes to local $p$-adic factor ledgers through three formally verified bridges:
+\begin{enumerate}
+  \item \textbf{Bridge 1 --- Archimedean Dyadic Corridor Residency (\texttt{CorridorResidency})}: For the odd Syracuse operator $T_{\mathrm{odd}}(x) = \mathrm{strip}_2(3x+1)$ on odd $x \ge 1$, parity guarantees $2 \mid (3x+1)$, proving the strict sub-doubling bound $T_{\mathrm{odd}}(x) < 2x$ (\texttt{syracuseOdd\_lt\_two\_mul}; empirical sharp ratio $5/3 \approx 1.666667$ across $100{,}000$ odd seeds). Consequently, rising trajectories never skip a dyadic corridor $[2^n, 2^{n+1})$ (\texttt{dyadic\_corridor\_no\_skip\_step}, \texttt{dyadic\_corridor\_layer\_residency}; $0$ violations across $28{,}916$ multi-layer residency checks).
+  \item \textbf{Bridge 2 --- The Size-6 $\{2,3,5\}$-Smooth Coprime Clique $D_6$ (\texttt{Ledger.SmoothClique6})}: Tracking six simultaneous shifted ledger channels
+  \begin{equation}
+    D_6 = \{-5,\; -3,\; -1,\; +1,\; +3,\; +5\}, \qquad \mathrm{core}_{2,3,5}(m) := \mathrm{strip}_5(\mathrm{strip}_3(\mathrm{strip}_2(m))),
+  \end{equation}
+  every pairwise channel gap $|d_i - d_j| \in \{2, 4, 6, 8, 10\}$ is $\{2,3,5\}$-smooth. Theorem \texttt{sextuple\_\allowbreak 235smooth\_\allowbreak clique\_\allowbreak pairwise\_\allowbreak coprime} proves that all six $\{2,3,5\}$-free cores are \textbf{pairwise strictly coprime} at every odd integer $x > 5$ ($0$ conflicts across $1{,}500{,}000$ pairwise GCD checks).
+  \item \textbf{Bridge 3 --- Universal Mod-5 Activation \& Period-4 Phase Transfer (\texttt{CLPD.Mod5Carry})}: By the pigeonhole principle modulo $5$, every odd integer activates a 5-adic channel in $D_6$ with exact $20.0\%$ uniformity per residue class (\texttt{d6\_mod5\_universal\_activation\_and\_clique\_coprime}, Figure~\ref{fig:v21_en}a). Because $2^4 \equiv 3^4 \equiv 1 \pmod 5$, cross-block mod-5 carry routing reduces to a deterministic 80-state phase transfer law indexed by $(\ell \bmod 4,\; r \bmod 4,\; x_0 \bmod 5)$ (\texttt{single\_block\_mod5\_phase\_transfer}).
+\end{enumerate}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_v21_clique_and_islands_en.pdf}
+  \caption{CLPD v2.1 empirical audit: (a) exact $20.0\%$ mod-5 channel uniformity of $D_6$ across $100{,}000$ odd seeds; (b) complete extinction ($0$ survivors) of all $6$ coarse $\{2,3\}$ convergent islands across $360{,}000$ 2-block collar tuples (\texttt{clpd\_v21\_audit\_summary.json}).}
+  \label{fig:v21_en}
+\end{figure}
+
+\section{5-Stage Local Obstruction Calculus \& Convergent Island Extinction}
+
+Modules \texttt{CLPD.Obstruction} (Stages 1--5) and \texttt{ConvergentIslands} fuse ultrametric triphase valuation locks, Abel second-difference convexity squeezes (\texttt{tangent\_secant\_principal\_squeeze}), CRT coset folds, and Helly shifted bands into unconditional \texttt{-> False} execution theorems:
+\begin{itemize}
+  \item \textbf{Infinite-Family Obstructions}: Formally refutes imbalanced and supercritical cycles, high-valuation lift families (\texttt{impossibility\_of\_high\_valuation\_lift\_family}), odd-exponent glide families, unit-halving and contractive bimodal cycle families (\texttt{no\_realizable\_contractive\_bimodal\_cycle\_family}), and pairwise-inhabited yet globally empty Helly shifted bands.
+  \item \textbf{100\% Elimination of $\log_2 3$ Convergent Collar Islands}: Across an exhaustive scan of $360{,}000$ two-block tuples $(\ell_1, r_1, \ell_2, r_2)$ ($216{,}201$ contractive words), $6$ words near rational convergents of $\log_2 3$ survive coarse $2^{\max}$ filtering ($[1,2,4,1]$, $[1,8,16,2]$, $[1,9,16,1]$, etc.). Upgrading to exact dyadic collar moduli coupled with $D_6$ mod-5 amplification (\texttt{convergent\_island\_master\_obstruction}, \texttt{impossibility\_of\_all\_convergent\_collar\_islands}) eliminates every 2-block survivor and the sole zero-slack 3-block island $[1,1,1,1,3,1]$, leaving \textbf{zero survivors} (Figure~\ref{fig:v21_en}b).
+\end{itemize}
+
+\section{Representative Public Theorems \& Axiom Footprint Summary}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Representative public theorems across the 6 namespaces of \texttt{lean/CLPD\_v2\_1\_Obstruction\_Verified.lean}}
+  \small
+  \begin{tabularx}{\linewidth}{l l X l}
+    \toprule
+    \textbf{Namespace} & \textbf{Representative Theorem} & \textbf{Formal Mathematical Content} & \textbf{Axioms} \\
+    \midrule
+    \texttt{CoreArith} & \texttt{myGcd\_bezout\_spec} & Constructive GCD divisibility and integer B\'ezout identity & \texttt{[propext]} \\
+    \texttt{CoreArith} & \texttt{vp\_strip\_spec}, \texttt{vpPos\_mul} & Exact $p$-adic valuation stripping and logarithmic additivity & \texttt{[propext]} \\
+    \texttt{CoreArith} & \texttt{discrete\_summation\_by\_parts} & Discrete Abel summation by parts over integer sequences & \texttt{[propext]} \\
+    \texttt{Affine} & \texttt{valuation\_balance\_and\_ultrametric\_law} & Ultrametric isosceles valuation lock on affine relations & \texttt{[propext]} \\
+    \texttt{OperatorFamily} & \texttt{coprime\_crt\_unique\_witness} & Unique CRT witness in bounded coprime operator windows & \texttt{[propext]} \\
+    \texttt{CorridorResidency} & \texttt{dyadic\_corridor\_layer\_residency} & Sub-doubling no-skip step and multi-layer dyadic residency & \texttt{[propext]} \\
+    \texttt{SmoothClique6} & \texttt{sextuple\_235smooth\_clique\_pairwise\_coprime} & Pairwise coprimality of $\{2,3,5\}$-free cores across $D_6$ & \texttt{[propext]} \\
+    \texttt{Mod5Carry} & \texttt{single\_block\_mod5\_phase\_transfer} & Period-4 mod-5 macro-step carry phase transfer law & \texttt{[propext]} \\
+    \texttt{Obstruction} & \texttt{tangent\_secant\_principal\_squeeze} & Convex sequence tangent-secant Abel second-difference squeeze & \texttt{[propext]} \\
+    \texttt{Obstruction} & \texttt{no\_realizable\_contractive\_bimodal\_cycle\_family} & Unconditional \texttt{-> False} refutation of contractive bimodal cycles & \texttt{[propext]} \\
+    \texttt{ConvergentIslands} & \texttt{convergent\_island\_master\_obstruction} & Master mod-5 coupled dyadic CRT + Abel squeeze obstruction & \texttt{[propext]} \\
+    \texttt{ConvergentIslands} & \texttt{impossibility\_of\_all\_convergent\_collar\_islands} & Complete refutation of all $\log_2 3$ convergent collar islands & \texttt{[propext]} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}

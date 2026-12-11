@@ -1,0 +1,109 @@
+{
+  "corridor_audit": {
+    "single_step_seeds": 100000,
+    "max_step_ratio": 1.666667,
+    "corridor_skip_violations": 0,
+    "multi_layer_trajectories": 14517,
+    "multi_layer_residency_checks": 28916
+  },
+  "clique6_audit": {
+    "odd_seeds_tested": 100000,
+    "pairwise_gcd_checks": 1500000,
+    "mod5_active_channel_counts": {
+      "(3,)": 20000,
+      "(1,)": 20000,
+      "(-1,)": 20000,
+      "(-3,)": 20000,
+      "(-5, 5)": 20000
+    }
+  },
+  "mod5_automaton_verified_states": 80,
+  "two_block_360k_scan": {
+    "total_tuples": 360000,
+    "contractive_tuples": 216201,
+    "coarse_23_survivors_count": 6,
+    "coarse_23_survivors": [
+      {
+        "word": [
+          1,
+          2,
+          4,
+          1
+        ],
+        "D": 13,
+        "U_u1": 23,
+        "Span": 22,
+        "M_coarse": 16,
+        "M_full": 256
+      },
+      {
+        "word": [
+          1,
+          8,
+          16,
+          2
+        ],
+        "D": 5077565,
+        "U_u1": 2171,
+        "Span": 2170,
+        "M_coarse": 2048,
+        "M_full": 134217728
+      },
+      {
+        "word": [
+          1,
+          9,
+          16,
+          1
+        ],
+        "D": 5077565,
+        "U_u1": 4338,
+        "Span": 4337,
+        "M_coarse": 2048,
+        "M_full": 134217728
+      },
+      {
+        "word": [
+          1,
+          15,
+          28,
+          2
+        ],
+        "D": 1738366812781,
+        "U_u1": 431226,
+        "Span": 431225,
+        "M_coarse": 262144,
+        "M_full": 70368744177664
+      },
+      {
+        "word": [
+          1,
+          16,
+          28,
+          1
+        ],
+        "D": 1738366812781,
+        "U_u1": 862446,
+        "Span": 862445,
+        "M_coarse": 262144,
+        "M_full": 70368744177664
+      },
+      {
+        "word": [
+          2,
+          16,
+          27,
+          1
+        ],
+        "D": 1738366812781,
+        "U_u1": 287483,
+        "Span": 287482,
+        "M_coarse": 262144,
+        "M_full": 35184372088832
+      }
+    ],
+    "full_dyadic_survivors_count": 0,
+    "full_dyadic_survivors": [],
+    "full_235_survivors_count": 0
+  }
+}
